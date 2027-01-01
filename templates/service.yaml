@@ -3,13 +3,18 @@ kind: Service
 metadata:
   name: {{ include "quartz.fullname" . }}
   labels: {{- include "quartz.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
+  {{- $ann := .Values.service.annotations | default dict }}
+  {{- if eq .Values.service.type "LoadBalancer" }}
+  {{- with .Values.service.metallb.addressPool }}{{- $ann = merge (dict "metallb.io/address-pool" .) $ann }}{{- end }}
+  {{- with .Values.service.metallb.loadBalancerIP }}{{- $ann = merge (dict "metallb.io/loadBalancerIPs" .) $ann }}{{- end }}
+  {{- end }}
+  {{- with $ann }}
   annotations: {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
   type: {{ .Values.service.type }}
-  {{- with .Values.service.loadBalancerIP }}
-  loadBalancerIP: {{ . }}
+  {{- if and (eq .Values.service.type "LoadBalancer") .Values.service.externalTrafficPolicy }}
+  externalTrafficPolicy: {{ .Values.service.externalTrafficPolicy }}
   {{- end }}
   selector: {{- include "quartz.selector" . | nindent 4 }}
   ports:

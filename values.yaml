@@ -34,9 +34,12 @@ nginxImage:
   pullPolicy: IfNotPresent
 
 service:
-  type: ClusterIP        # use LoadBalancer for MetalLB, or point your reverse proxy at the ClusterIP
+  type: ClusterIP        # set to LoadBalancer for MetalLB
   port: 80
-  loadBalancerIP: ""
+  externalTrafficPolicy: ""   # Cluster or Local (LoadBalancer only)
+  metallb:
+    addressPool: ""      # e.g. vlan2-vips
+    loadBalancerIP: ""   # optional fixed VIP from the pool, e.g. 192.168.2.101
   annotations: {}
 
 # Optional: TLS is expected to be handled by your external reverse proxy.

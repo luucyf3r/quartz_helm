@@ -24,7 +24,7 @@ helm install quartz "custom charts/quartz" -n quartz --create-namespace \
 
 kubectl -n quartz create secret generic vault-auth --from-literal=token=ghp_xxx   # then: --set vault.existingSecret=vault-auth
 ```
-For MetalLB use `--set service.type=LoadBalancer`. Own fork: `--set quartz.repo=https://github.com/you/quartz --set quartz.branch=v5`. A private Quartz fork has its own credentials: `quartz.token`, `quartz.sshPrivateKey` or `quartz.existingSecret` (separate from the vault ones).
+For MetalLB set `service.type=LoadBalancer`, `service.metallb.addressPool` and optionally `service.metallb.loadBalancerIP` (see below). Own fork: `--set quartz.repo=https://github.com/you/quartz --set quartz.branch=v5`. A private Quartz fork has its own credentials: `quartz.token`, `quartz.sshPrivateKey` or `quartz.existingSecret` (separate from the vault ones).
 
 ## Key values
 | Value | Default | Notes |
@@ -35,7 +35,8 @@ For MetalLB use `--set service.type=LoadBalancer`. Own fork: `--set quartz.repo=
 | `vault.branch` / `vault.subPath` | `main` / `""` | |
 | `vault.existingSecret` / `token` / `sshPrivateKey` | | Secret keys: `token`, `ssh-privatekey` |
 | `sync.intervalSeconds` | 300 | 0 disables polling |
-| `service.type` | ClusterIP | |
+| `service.type` | ClusterIP | `LoadBalancer` for MetalLB |
+| `service.metallb.addressPool` / `loadBalancerIP` | | Pool name / fixed VIP |
 | `ingress.enabled` | false | |
 
 Build output is stored in an `emptyDir`, so a pod restart triggers a rebuild.
@@ -45,3 +46,13 @@ Portainer needs a real Helm repo (`index.yaml`), not the GitHub repo URL. `.gith
 1. Push, then let the workflow run (Actions tab).
 2. Repo Settings > Pages: source = `gh-pages` branch, root.
 3. In Portainer add the repository `https://luucyf3r.github.io/Quartz_helm` (it must be publicly reachable; GitHub Pages on a private repo requires a paid plan and is still public).
+
+## MetalLB
+```yaml
+service:
+  type: LoadBalancer
+  metallb:
+    addressPool: vlan2-vips
+    loadBalancerIP: 192.168.2.101   # optional; omit to auto-assign
+```
+Point your reverse proxy at the VIP on port 80. The cluster's MetalLB uses BGP, so VIPs are reachable from other VLANs via the router; same-subnet VLAN 2 clients may not reach them (see `docs/cluster/metallb-bgp-setup.md`).
